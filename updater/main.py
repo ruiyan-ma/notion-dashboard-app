@@ -25,12 +25,12 @@ def main():
     except Exception as e:
         errors.append(e)
 
-    if errors:
-        raise ExceptionGroup("Market data update failed", errors)
-
     # Give Notion Formula and Rollup properties time to recalculate.
     time.sleep(FORMULA_REFRESH_DELAY_SECONDS)
     generate_snapshot()
+
+    if errors:
+        raise ExceptionGroup("Market data update failed", errors)
 
 
 if __name__ == "__main__":
