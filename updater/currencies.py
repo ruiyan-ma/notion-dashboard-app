@@ -33,7 +33,7 @@ def calculate_rates(base_code, props, usd_rates, gold_usd_ounce):
     return updated_props
 
 
-def process_currency(page, usd_rates, gold_usd_ounce):
+def process_currency(page, usd_rates):
     """Return the Notion properties to update, or raise if processing fails."""
     props = page["properties"]
 
@@ -43,18 +43,17 @@ def process_currency(page, usd_rates, gold_usd_ounce):
         raise Exception("Currency code is empty!")
 
     code = code.strip().upper()
-    updated_props = calculate_rates(code, props, usd_rates, gold_usd_ounce)
-    return updated_props
+    gold_usd_ounce = fetch_gold_price() if code == "GOLD" else None
+    return calculate_rates(code, props, usd_rates, gold_usd_ounce)
 
 
-def update_currencies(database_id):
+def update_currencies(database_id, updated_ids):
     """Update all Currency pages concurrently."""
 
     # Fetch one coherent rate snapshot per cycle
     usd_rates = fetch_usd_rates()
-    gold_usd_ounce = fetch_gold_price()
 
     def process_with_snapshot(page):
-        return process_currency(page, usd_rates, gold_usd_ounce)
+        return process_currency(page, usd_rates)
 
-    run_parallel_update(database_id, process_with_snapshot, "Currencies")
+    run_parallel_update(database_id, process_with_snapshot, "Currencies", updated_ids)

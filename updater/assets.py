@@ -34,8 +34,8 @@ def process_asset(page):
     return {"Price": {"number": float(price)}}
 
 
-def update_assets(database_id):
+def update_assets(database_id, updated_ids):
     """Update all Asset pages concurrently."""
     # Initialize yfinance's SQLite timezone cache before quote workers start.
     yf.cache.get_tz_cache().initialise()
-    run_parallel_update(database_id, process_asset, "Assets")
+    run_parallel_update(database_id, process_asset, "Assets", updated_ids)
