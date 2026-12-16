@@ -14,23 +14,21 @@ def main():
     """Run one complete Dashboard refresh task."""
     setup_logging()
     errors = []
-    updated_ids = set()
 
     try:
-        update_assets(required_env("ASSETS_DATABASE_ID"), updated_ids)
+        update_assets(required_env("ASSETS_DATABASE_ID"))
     except Exception as e:
         errors.append(e)
 
     try:
-        update_currencies(required_env("CURRENCIES_DATABASE_ID"), updated_ids)
+        update_currencies(required_env("CURRENCIES_DATABASE_ID"))
     except Exception as e:
         errors.append(e)
 
     # Give Notion Formula and Rollup properties time to recalculate.
     time.sleep(FORMULA_REFRESH_DELAY_SECONDS)
-    generate_snapshot(updated_ids)
+    generate_snapshot()
 
-    # Keep Cloud Run retries and failure reporting for incomplete refreshes.
     if errors:
         raise ExceptionGroup("Market data update failed", errors)
 

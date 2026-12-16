@@ -163,24 +163,11 @@ def build_snapshot(
     property_pages,
     account_pages,
     net_value_pages,
-    currency_pages,
-    updated_ids,
 ):
     """Build the stable JSON snapshot for Dashboard pages."""
     _relation_name_cache.clear()
 
     assets = _parse_pages(asset_pages, ASSET_FIELDS)
-    currencies = _parse_pages(currency_pages, {"Name": "name"})
-    for currency, page in zip(currencies, currency_pages):
-        currency["rates"] = {
-            key[3:]: prop["number"]
-            for key, prop in page["properties"].items()
-            if key.startswith("To ")
-        }
-
-    for entry in assets + currencies:
-        entry["update_success"] = entry["page_id"] in updated_ids
-
     holdings = _parse_pages(holding_pages, HOLDING_FIELDS)
     platforms = _parse_pages(platform_pages, PLATFORM_FIELDS)
     properties = _parse_pages(property_pages, PROPERTY_FIELDS)
@@ -198,7 +185,6 @@ def build_snapshot(
             "usd_fields": "Monetary fields ending in _usd are always in USD.",
         },
         "assets": assets,
-        "currencies": currencies,
         "holdings": holdings,
         "platforms": platforms,
         "properties": properties,
@@ -238,7 +224,7 @@ def write_snapshot_to_notion(page_id, snapshot):
         )
 
 
-def generate_snapshot(updated_ids):
+def generate_snapshot():
     """Read Dashboard databases and publish their snapshot to Notion."""
     asset_pages = query_all_pages(
         notion_client,
@@ -278,10 +264,6 @@ def generate_snapshot(updated_ids):
         notion_client, required_env("NET_VALUE_DATABASE_ID")
     )
 
-    currency_pages = query_all_pages(
-        notion_client, required_env("CURRENCIES_DATABASE_ID")
-    )
-
     snapshot = build_snapshot(
         asset_pages,
         holding_pages,
@@ -289,8 +271,6 @@ def generate_snapshot(updated_ids):
         property_pages,
         account_pages,
         net_value_pages,
-        currency_pages,
-        updated_ids,
     )
 
     write_snapshot_to_notion(required_env("AI_SNAPSHOT_PAGE_ID"), snapshot)

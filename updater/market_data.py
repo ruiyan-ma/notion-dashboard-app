@@ -136,14 +136,13 @@ def fetch_gold_price():
     return _parse_price(value)
 
 
-def run_parallel_update(db_id, process_func, label, updated_ids):
-    """Record successful page writes before raising any collected errors."""
+def run_parallel_update(db_id, process_func, label):
+    """Update pages concurrently, then raise all page errors together."""
 
     def worker(page):
         try:
             new_props = process_func(page)
             notion_client.pages.update(page_id=page["id"], properties=new_props)
-            return page["id"]
         except Exception as e:
             name = get_title(page["properties"]) or page.get("id")
             raise RuntimeError(f"{label} update failed for {name}") from e
@@ -164,9 +163,8 @@ def run_parallel_update(db_id, process_func, label, updated_ids):
     with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = [executor.submit(worker, page) for page in pages]
         for future in futures:
-            try:
-                updated_ids.add(future.result())
-            except Exception as error:
+            error = future.exception()
+            if error is not None:
                 errors.append(error)
 
     success_count = total - len(errors)
